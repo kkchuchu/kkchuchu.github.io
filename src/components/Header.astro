@@ -10,6 +10,7 @@ import HeaderLink from './HeaderLink.astro';
 		<div class="links">
 			<HeaderLink href="/blog">文章</HeaderLink>
 			<HeaderLink href="/about">關於</HeaderLink>
+			{import.meta.env.DEV && <HeaderLink href="/drafts">草稿</HeaderLink>}
 			<a href="https://github.com/kkchuchu" target="_blank" rel="noopener">GitHub</a>
 		</div>
 	</nav>

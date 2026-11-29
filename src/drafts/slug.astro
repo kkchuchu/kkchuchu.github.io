@@ -1,0 +1,30 @@
+---
+import { getCollection, render } from 'astro:content';
+import BlogPost from '../layouts/BlogPost.astro';
+import { draftTitle } from '../lib/draft-title';
+
+export async function getStaticPaths() {
+	return (await getCollection('drafts')).map((d) => ({ params: { slug: d.id }, props: { draft: d } }));
+}
+
+const { draft } = Astro.props;
+const { Content } = await render(draft);
+const title = draftTitle(draft);
+---
+
+<BlogPost title={`[草稿] ${title}`} description="本機草稿預覽" pubDate={new Date()}>
+	<p class="draft-banner">🔒 草稿預覽，只在本機看得到。<code>{draft.id}.md</code></p>
+	<div class="draft-body"><Content /></div>
+</BlogPost>
+<style>
+	.draft-banner {
+		padding: 0.6em 1em;
+		border-radius: 8px;
+		background: var(--accent-soft);
+		font-size: 0.85em;
+	}
+	/* 內文的 # 標題已經在上方顯示，避免重複 */
+	.draft-body :global(h1:first-child) {
+		display: none;
+	}
+</style>

@@ -10,7 +10,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "check:sensitive": "node scripts/check-sensitive.mjs"
+    "check:sensitive": "node scripts/check-sensitive.mjs",
+    "publish-draft": "node scripts/publish-draft.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
