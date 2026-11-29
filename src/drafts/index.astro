@@ -1,0 +1,75 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { draftTitle } from '../lib/draft-title';
+import { url } from '../lib/url';
+
+const drafts = (await getCollection('drafts')).map((d) => ({
+	id: d.id,
+	title: draftTitle(d),
+	todo: (d.body?.match(/\[待補|\[標題待定|\[TODO/gi) ?? []).length,
+}));
+---
+
+<!doctype html>
+<html lang="zh-Hant">
+	<head>
+		<BaseHead title="草稿" description="本機草稿" />
+		<meta name="robots" content="noindex" />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<p class="banner">🔒 草稿只在本機顯示，來源：私人 repo 的 <code>blog/drafts/</code></p>
+			<h1>草稿</h1>
+			{drafts.length === 0 && <p>沒有草稿。</p>}
+			<ul class="drafts">
+				{drafts.map((d) => (
+					<li>
+						<a href={url(`/drafts/${d.id}/`)}>{d.title}</a>
+						<span class="meta">
+							{d.id}.md{d.todo > 0 && <span class="todo"> · {d.todo} 個待補</span>}
+						</span>
+					</li>
+				))}
+			</ul>
+			<p class="hint">寫好後發布：<code>npm run publish-draft -- {'<檔名>'}</code></p>
+		</main>
+		<Footer />
+	</body>
+</html>
+<style>
+	.banner {
+		padding: 0.6em 1em;
+		border-radius: 8px;
+		background: var(--accent-soft);
+		font-size: 0.88em;
+	}
+	.drafts {
+		list-style: none;
+		padding: 0;
+	}
+	.drafts li {
+		padding: 0.8em 0;
+		border-bottom: 1px solid rgb(var(--gray-light));
+	}
+	.drafts a {
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.meta {
+		display: block;
+		font-size: 0.82em;
+		color: rgb(var(--gray));
+	}
+	.todo {
+		color: var(--accent);
+	}
+	.hint {
+		margin-top: 2em;
+		font-size: 0.88em;
+		color: rgb(var(--gray));
+	}
+</style>
