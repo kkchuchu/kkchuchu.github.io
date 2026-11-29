@@ -31,7 +31,17 @@ pubDate: '2026-10-25'
 
 **AI 診斷**：agent 用的是 Claude，透過 MCP（Model Context Protocol：讓 AI 連接外部工具的標準介面，可以想成 AI 的 USB 插座）到 Datadog 拉 log、span trace 和燃焰圖。我們也把程式碼提供給它，所以它不只看得到「哪裡出錯」，還能對照程式碼判斷「為什麼出錯」。確認原因後，如果需要改 code，它會直接發 MR（merge request：程式碼修改申請）。MR 一定由值班的同事 review，AI 不會自己合併。
 
-**自動擴容**：KEDA（依指標自動增減 container 數量的工具）盯著 Kafka 裡排隊的訊息量，排隊變多就自動加 container，讓系統吃得下突然湧入的訊息。
+**自動擴容**：KEDA（依指標自動增減 container 數量的工具）盯著 Kafka 裡排隊的訊息量，排隊變多就自動加 consumer 的 container，讓系統吃得下突然湧入的訊息。
+
+## 出事了，群裡先知道
+
+以前要有人盯著 dashboard 才會發現異常，現在換成告警主動找人。我們在 Datadog 設了 monitor（告警規則：指標超過門檻就發通知），觸發後通知直接送進團隊的 Google Chat 群組，值班的同事點開就能接手。
+
+monitor 盯的指標對應前面那三件事：
+
+- **bot 回應出錯**：log 裡的 error 數量。
+- **回應變慢**：請求的 latency。
+- **系統吃不消**：Kafka 裡排隊的訊息量。排隊變多時 KEDA 會先自動加 consumer，告警是提醒我們，擴容可能跟不上。
 
 ## 一個案例：以為存在、其實不在的資料
 
