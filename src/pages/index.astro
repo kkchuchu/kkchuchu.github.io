@@ -1,0 +1,143 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import PostList from '../components/PostList.astro';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { projects } from '../data/projects';
+
+const posts = (await getCollection('blog'))
+	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+	.slice(0, 5);
+---
+
+<!doctype html>
+<html lang="zh-Hant">
+	<head>
+		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<section class="intro">
+				<h1>嗨，我是 Albert</h1>
+				<p class="lead">
+					遊戲橘子 FDE（Forward Deployed Engineer）。我把 AI agent 帶進團隊的日常工作，
+					也處理讓專案卡住的流程問題。
+				</p>
+				<p class="links">
+					<a href="/about">關於我</a>
+					<a href="https://github.com/kkchuchu" target="_blank" rel="noopener">GitHub</a>
+				</p>
+			</section>
+
+			<section>
+				<h2 class="section-label">精選專案</h2>
+				<div class="projects">
+					{projects.map((p) => {
+						const external = p.link?.startsWith('http');
+						return (
+							<article class="project">
+								<h3>{p.title}</h3>
+								<p>{p.summary}</p>
+								<div class="foot">
+									<ul class="tags">{p.tags.map((t) => <li>{t}</li>)}</ul>
+									{p.link && (
+										<a href={p.link} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+											{p.linkLabel ?? '查看'} →
+										</a>
+									)}
+								</div>
+							</article>
+						);
+					})}
+				</div>
+			</section>
+
+			<section>
+				<h2 class="section-label">最新文章</h2>
+				<PostList posts={posts} />
+				<p class="more"><a href="/blog">全部文章 →</a></p>
+			</section>
+		</main>
+		<Footer />
+	</body>
+</html>
+<style>
+	.intro {
+		margin-bottom: 3.5em;
+	}
+	.lead {
+		font-size: 1.08em;
+		color: rgb(var(--gray-dark));
+		max-width: 34em;
+	}
+	.links {
+		display: flex;
+		gap: 1.2em;
+		font-size: 0.92em;
+	}
+	section + section {
+		margin-top: 3em;
+	}
+	.projects {
+		display: grid;
+		gap: 0.9em;
+	}
+	.project {
+		padding: 1.1em 1.25em;
+		background: rgb(var(--surface));
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 10px;
+		box-shadow: var(--box-shadow);
+		transition: border-color 0.15s, transform 0.15s;
+	}
+	.project:hover {
+		border-color: var(--accent);
+		transform: translateY(-1px);
+	}
+	.project h3 {
+		margin: 0 0 0.3em;
+		font-size: 1.05em;
+	}
+	.project p {
+		margin: 0 0 0.8em;
+		font-size: 0.92em;
+		line-height: 1.7;
+	}
+	.foot {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1em;
+		flex-wrap: wrap;
+		font-size: 0.85em;
+	}
+	.foot a {
+		text-decoration: none;
+		font-weight: 600;
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4em;
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.tags li {
+		padding: 0.1em 0.6em;
+		border-radius: 999px;
+		background: var(--accent-soft);
+		color: var(--accent);
+		font-size: 0.9em;
+	}
+	.more {
+		margin-top: 1em;
+		font-size: 0.92em;
+	}
+	.more a {
+		text-decoration: none;
+	}
+</style>

@@ -1,0 +1,26 @@
+---
+const today = new Date();
+---
+
+<footer>
+	<span>&copy; {today.getFullYear()} Albert</span>
+	<span><a href="https://github.com/kkchuchu" target="_blank" rel="noopener">GitHub</a> · <a href="/rss.xml">RSS</a></span>
+</footer>
+<style>
+	footer {
+		width: var(--max);
+		max-width: calc(100% - 32px);
+		margin: 3em auto 0;
+		padding: 1.5em 0 3em;
+		border-top: 1px solid rgb(var(--gray-light));
+		display: flex;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.5em;
+		font-size: 0.85em;
+		color: rgb(var(--gray));
+	}
+	a {
+		color: rgb(var(--gray));
+	}
+</style>
