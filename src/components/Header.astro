@@ -1,11 +1,12 @@
 ---
+import { url } from '../lib/url';
 import { SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
 ---
 
 <header>
 	<nav>
-		<a class="brand" href="/">{SITE_TITLE}</a>
+		<a class="brand" href={url('/')}>{SITE_TITLE}</a>
 		<div class="links">
 			<HeaderLink href="/blog">文章</HeaderLink>
 			<HeaderLink href="/about">關於</HeaderLink>

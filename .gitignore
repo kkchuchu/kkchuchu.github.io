@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# 本機的敏感關鍵字清單（不要 commit）
+.sensitive-words.local

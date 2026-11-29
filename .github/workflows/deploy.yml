@@ -6,28 +6,35 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: withastro/action@v3
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          cache: npm
+      - run: npm ci
+
+      # 直接 push 到 main 也會檢查，有問題就不部署
+      - name: 敏感資訊檢查
+        run: npm run check:sensitive
+        env:
+          SENSITIVE_WORDS: ${{ secrets.SENSITIVE_WORDS }}
+
+      - run: npm run build
+
+      # 網站放在 gh-pages 分支根目錄；pr-preview/ 是 PR 預覽，部署時保留
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean-exclude: pr-preview/
+          force: false
