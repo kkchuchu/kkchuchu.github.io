@@ -1,4 +1,5 @@
 ---
+import { url } from '../lib/url';
 import { getCollection } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
@@ -27,7 +28,7 @@ const posts = (await getCollection('blog'))
 					也處理讓專案卡住的流程問題。
 				</p>
 				<p class="links">
-					<a href="/about">關於我</a>
+					<a href={url('/about')}>關於我</a>
 					<a href="https://github.com/kkchuchu" target="_blank" rel="noopener">GitHub</a>
 				</p>
 			</section>
@@ -44,7 +45,7 @@ const posts = (await getCollection('blog'))
 								<div class="foot">
 									<ul class="tags">{p.tags.map((t) => <li>{t}</li>)}</ul>
 									{p.link && (
-										<a href={p.link} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+										<a href={url(p.link)} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
 											{p.linkLabel ?? '查看'} →
 										</a>
 									)}
@@ -58,7 +59,7 @@ const posts = (await getCollection('blog'))
 			<section>
 				<h2 class="section-label">最新文章</h2>
 				<PostList posts={posts} />
-				<p class="more"><a href="/blog">全部文章 →</a></p>
+				<p class="more"><a href={url('/blog')}>全部文章 →</a></p>
 			</section>
 		</main>
 		<Footer />

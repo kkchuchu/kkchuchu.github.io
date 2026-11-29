@@ -7,6 +7,8 @@ import { defineConfig, fontProviders } from 'astro/config';
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://kkchuchu.github.io',
+	// PR 預覽會設定 BASE_PATH=/pr-preview/pr-N，正式站維持根目錄
+	base: process.env.BASE_PATH || '/',
 	integrations: [mdx(), sitemap()],
 	fonts: [
 		{

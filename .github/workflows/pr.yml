@@ -1,0 +1,76 @@
+name: PR checks & preview
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pr-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: 敏感資訊檢查（個資、內部主機、自訂關鍵字）
+        run: npm run check:sensitive
+        env:
+          SENSITIVE_WORDS: ${{ secrets.SENSITIVE_WORDS }}
+
+      - name: 金鑰外洩檢查（gitleaks，掃這個 PR 的所有 commit）
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build
+        run: npm run build
+
+      - name: 站內連結檢查（壞了就擋）
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --root-dir ${{ github.workspace }}/dist --no-progress 'dist/**/*.html'
+          fail: true
+
+      - name: 外部連結檢查（只警告，不擋）
+        uses: lycheeverse/lychee-action@v2
+        continue-on-error: true
+        with:
+          args: --root-dir ${{ github.workspace }}/dist --accept 200..=299,403,429,999 --max-retries 2 --no-progress 'dist/**/*.html'
+          fail: true
+
+  preview:
+    needs: check
+    # 檢查全過才部署預覽；PR 關閉時（不論檢查結果）移除預覽
+    if: always() && (github.event.action == 'closed' || needs.check.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: github.event.action != 'closed'
+        with:
+          node-version: 24
+          cache: npm
+      - name: Build preview
+        if: github.event.action != 'closed'
+        run: npm ci && npm run build
+        env:
+          BASE_PATH: /pr-preview/pr-${{ github.event.number }}
+      - uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: dist
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
