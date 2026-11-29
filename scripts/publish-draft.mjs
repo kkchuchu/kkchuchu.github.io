@@ -12,9 +12,9 @@
 //   4. 複製用到的 images/ 圖片
 //   5. 跑敏感資訊檢查
 //   6. 開 post/<slug> 分支、commit、push，開 issue 再開 PR（Closes #issue）（--dry-run 只做到第 5 步）
-//   7. 把草稿移到私人 repo 的 blog/published/<slug>.md，commit 並 push（只動這兩個路徑）
-// 發布後網站 repo 的 src/content/blog/ 才是正本，要改文章改那份。
-import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, renameSync } from 'node:fs';
+//   7. 從私人 repo 刪掉草稿並 commit、push（只動這個檔案；還沒 commit 過的草稿不刪）
+// 發布後只剩網站 repo 的 src/content/blog/ 一份，要改文章改那份。
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join, resolve, basename, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
@@ -138,25 +138,24 @@ const pr = sh(gh, [
 ]);
 console.log(`\n✓ Issue：${issue}\n✓ PR：${pr}\n  檢查通過後會留言預覽網址；合併就上線。`);
 
-// 7. 草稿歸檔：私人 repo 裡把草稿移到 blog/published/<slug>.md，commit 並 push。
-//    之後要改文章請改網站 repo 的 src/content/blog/，published/ 只是發布當下的原稿。
-archiveDraft();
+// 7. 從私人 repo 刪掉草稿，避免跟網站上的文章兩份並存。
+//    只刪已經 commit 過的草稿（git 歷史還找得回來）；還沒 commit 的留著，請你自己確認後刪。
+removeDraft();
 
-function archiveDraft() {
-	const publishedDir = join(dirname(draftsDir), 'published');
-	const dest = join(publishedDir, `${slug}.md`);
+function removeDraft() {
 	const git = (a) => execFileSync('git', ['-C', draftsDir, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 	try {
 		git(['rev-parse', '--show-toplevel']); // 不是 git repo 就在這裡停
-		mkdirSync(publishedDir, { recursive: true });
-		if (existsSync(dest)) throw new Error(`已經有 ${dest}`);
-		const tracked = (() => { try { git(['ls-files', '--error-unmatch', file]); return true; } catch { return false; } })();
-		if (tracked) git(['mv', file, dest]);
-		else { renameSync(file, dest); git(['add', dest]); }
-		// 只 commit 這兩個路徑，私人 repo 裡其他還沒 commit 的修改不受影響
-		const paths = tracked ? [file, dest] : [dest];
-		git(['commit', '-m', `Archive published draft: ${slug}\n\n${pr}`, '--', ...paths]);
-		console.log(`✓ 草稿已移到 ${dest} 並 commit`);
+		let tracked = true;
+		try { git(['ls-files', '--error-unmatch', file]); } catch { tracked = false; }
+		if (!tracked) {
+			console.log(`! 草稿還沒 commit 過，刪了就找不回來，所以先留著：${file}\n  確認 PR 沒問題後請自己刪掉。`);
+			return;
+		}
+		git(['rm', '-q', file]);
+		// 只 commit 這個檔案，私人 repo 裡其他還沒 commit 的修改不受影響
+		git(['commit', '-m', `Remove published draft: ${slug}\n\nNow lives in kkchuchu.github.io src/content/blog/${slug}.md\n${pr}`, '--', file]);
+		console.log(`✓ 已從私人 repo 刪掉草稿並 commit（git 歷史還留著）`);
 		try {
 			git(['push']);
 			console.log('✓ 已 push 私人 repo');
@@ -164,6 +163,6 @@ function archiveDraft() {
 			console.log('! 私人 repo push 失敗（可能遠端有新 commit），請到那邊 git pull --rebase 後再 push');
 		}
 	} catch (e) {
-		console.log(`! 草稿沒有歸檔：${e.message.split('\n')[0]}\n  PR 已經建立，請自己把 ${file} 移到 ${dest}`);
+		console.log(`! 草稿沒有刪掉：${e.message.split('\n')[0]}\n  PR 已經建立，請自己刪掉 ${file}`);
 	}
 }
