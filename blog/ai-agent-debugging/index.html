@@ -16,7 +16,15 @@
 <p>監控分成兩條路：系統太忙交給自動擴容，系統出錯交給 AI agent 找原因。</p>
 <p><img alt="監控架構：AI 診斷與自動擴容兩條路" loading="lazy" decoding="async" width="1344" height="632" src="/_astro/monitoring-architecture.S0lOUlKC_1qSXPr.webp"></p>
 <p><strong>AI 診斷</strong>：agent 用的是 Claude，透過 MCP（Model Context Protocol：讓 AI 連接外部工具的標準介面，可以想成 AI 的 USB 插座）到 Datadog 拉 log、span trace 和燃焰圖。我們也把程式碼提供給它，所以它不只看得到「哪裡出錯」，還能對照程式碼判斷「為什麼出錯」。確認原因後，如果需要改 code，它會直接發 MR（merge request：程式碼修改申請）。MR 一定由值班的同事 review，AI 不會自己合併。</p>
-<p><strong>自動擴容</strong>：KEDA（依指標自動增減 container 數量的工具）盯著 Kafka 裡排隊的訊息量，排隊變多就自動加 container，讓系統吃得下突然湧入的訊息。</p>
+<p><strong>自動擴容</strong>：KEDA（依指標自動增減 container 數量的工具）盯著 Kafka 裡排隊的訊息量，排隊變多就自動加 consumer 的 container，讓系統吃得下突然湧入的訊息。</p>
+<h2 id="出事了群裡先知道">出事了，群裡先知道</h2>
+<p>以前要有人盯著 dashboard 才會發現異常，現在換成告警主動找人。我們在 Datadog 設了 monitor（告警規則：指標超過門檻就發通知），觸發後通知直接送進團隊的 Google Chat 群組，值班的同事點開就能接手。</p>
+<p>monitor 盯的指標對應前面那三件事：</p>
+<ul>
+<li><strong>bot 回應出錯</strong>：log 裡的 error 數量。</li>
+<li><strong>回應變慢</strong>：請求的 latency。</li>
+<li><strong>系統吃不消</strong>：Kafka 裡排隊的訊息量。排隊變多時 KEDA 會先自動加 consumer，告警是提醒我們，擴容可能跟不上。</li>
+</ul>
 <h2 id="一個案例以為存在其實不在的資料">一個案例：以為存在、其實不在的資料</h2>
 <p>我們的 bot 會先查知識庫再回答。客戶上傳的知識庫文件，會被轉成 vector database（向量資料庫：把文字轉成 AI 能比對「意思相近」的格式後存起來），客戶問問題時，系統先到這裡找最接近的內容。</p>
 <p>那次的問題像圖書館目錄上有這本書，書架上卻是空的：系統以為某筆資料在資料庫裡，實際上它已經不在了，查不到就出了錯。</p>
