@@ -2,7 +2,8 @@
 
 - Every PR needs a GitHub issue. Open the issue first, then start the PR body with `Closes #<issue>`.
 - Don't push straight to `main`: open a PR so CI (sensitive-info check, link check) runs and a preview is built.
-- Drafts live in the private repo `kkchuchu/tools` (`blog/drafts/`), never in this public repo. Publish with `npm run publish-draft -- <name>`.
+- Drafts live in the private repo `kkchuchu/tools` (`blog/drafts/`), never in this public repo. Publish with `npm run publish-draft -- <name>`; it also moves the draft to `blog/published/<slug>.md` in the private repo.
+- After publishing, `src/content/blog/<slug>.md` here is the source of truth. Edit posts here, not the archived copy in `blog/published/`.
 
 ## Development
 
