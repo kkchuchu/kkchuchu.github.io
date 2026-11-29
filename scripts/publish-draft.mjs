@@ -11,7 +11,7 @@
 //   3. 第一個 # 標題當 title、第一段當 description，加上 frontmatter
 //   4. 複製用到的 images/ 圖片
 //   5. 跑敏感資訊檢查
-//   6. 開 post/<slug> 分支、commit、push、開 PR（--dry-run 只做到第 5 步）
+//   6. 開 post/<slug> 分支、commit、push，開 issue 再開 PR（Closes #issue）（--dry-run 只做到第 5 步）
 // 草稿本身不會被刪；發布後要不要移走由你決定。
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join, resolve, basename, dirname } from 'node:path';
@@ -123,9 +123,16 @@ sh('git', ['switch', '-c', branch]);
 sh('git', ['add', target, ...[...images].map((i) => join('src/content/blog/images', i))]);
 sh('git', ['commit', '-m', `Publish: ${title}`]);
 sh('git', ['push', '-u', 'origin', branch]);
+// 每個 PR 都要有對應的 issue
+const issue = sh(gh, [
+	'issue', 'create',
+	'--title', `發布文章：${title}`,
+	'--body', `把草稿 \`${basename(file)}\` 發布成文章 \`/blog/${slug}/\`。\n\n摘要：${description}`,
+]);
+const issueNo = issue.split('/').pop();
 const pr = sh(gh, [
 	'pr', 'create', '--base', 'main', '--head', branch,
 	'--title', `發布：${title}`,
-	'--body', `從草稿 \`${basename(file)}\` 發布。\n\nCI 檢查通過後，預覽網址會出現在這個 PR 的留言裡。合併後就會上線。`,
+	'--body', `Closes #${issueNo}\n\n從草稿 \`${basename(file)}\` 發布。\n\nCI 檢查通過後，預覽網址會出現在這個 PR 的留言裡。合併後就會上線。`,
 ]);
-console.log(`\n✓ PR 已建立：${pr}\n  檢查通過後會留言預覽網址；合併就上線。`);
+console.log(`\n✓ Issue：${issue}\n✓ PR：${pr}\n  檢查通過後會留言預覽網址；合併就上線。`);

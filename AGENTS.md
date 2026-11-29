@@ -1,3 +1,9 @@
+## Workflow rules
+
+- Every PR needs a GitHub issue. Open the issue first, then start the PR body with `Closes #<issue>`.
+- Don't push straight to `main`: open a PR so CI (sensitive-info check, link check) runs and a preview is built.
+- Drafts live in the private repo `kkchuchu/tools` (`blog/drafts/`), never in this public repo. Publish with `npm run publish-draft -- <name>`.
+
 ## Development
 
 When starting the dev server, use background mode:
