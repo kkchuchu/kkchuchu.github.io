@@ -1,16 +1,63 @@
 ---
+// 首頁：文章和專案排成一條時間軸，按年份分組（版型 F5B）。
+// 文章是實心點，專案是空心點。自我介紹放在「關於」頁，不放首頁頂部。
 import { url } from '../lib/url';
 import { getCollection } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
-import PostList from '../components/PostList.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { projects } from '../data/projects';
 
-const posts = (await getCollection('blog'))
-	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-	.slice(0, 5);
+type Item = {
+	kind: 'post' | 'project' | 'side';
+	date: Date;
+	title: string;
+	summary?: string;
+	href: string;
+	external: boolean;
+};
+
+const posts: Item[] = (await getCollection('blog')).map((p) => ({
+	kind: 'post',
+	date: p.data.pubDate,
+	title: p.data.title,
+	summary: p.data.description,
+	href: url(`/blog/${p.id}/`),
+	external: false,
+}));
+
+const projectItems: Item[] = projects
+	.filter((p) => p.date)
+	.map((p) => {
+		const external = !!p.link?.startsWith('http');
+		return {
+			kind: p.kind ?? 'project',
+			date: new Date(`${p.date}-01T00:00:00Z`),
+			title: p.title,
+			summary: p.summary,
+			href: p.link ? (external ? p.link : url(p.link)) : '',
+			external,
+		};
+	});
+
+// 新的在上面；同一個月份，文章排在專案前面
+const items = [...posts, ...projectItems].sort(
+	(a, b) =>
+		b.date.getUTCFullYear() * 12 + b.date.getUTCMonth() - (a.date.getUTCFullYear() * 12 + a.date.getUTCMonth()) ||
+		Number(b.kind === 'post') - Number(a.kind === 'post') ||
+		b.date.valueOf() - a.date.valueOf(),
+);
+
+const years = new Map<number, Item[]>();
+for (const it of items) {
+	const y = it.date.getUTCFullYear();
+	if (!years.has(y)) years.set(y, []);
+	years.get(y)!.push(it);
+}
+
+const label = { post: '文章', project: '專案', side: 'Side' } as const;
+const month = (d: Date) => `${d.getUTCMonth() + 1} 月`;
 ---
 
 <!doctype html>
@@ -21,124 +68,163 @@ const posts = (await getCollection('blog'))
 	<body>
 		<Header />
 		<main>
-			<section class="intro">
-				<h1>嗨，我是 Albert</h1>
-				<p class="lead">
-					遊戲橘子 FDE（Forward Deployed Engineer）。我把 AI agent 帶進團隊的日常工作，
-					也處理讓專案卡住的流程問題。
-				</p>
-				<p class="links">
-					<a href={url('/about')}>關於我</a>
-					<a href="https://github.com/kkchuchu" target="_blank" rel="noopener">GitHub</a>
-				</p>
-			</section>
+			<div class="head">
+				<h1>Albert</h1>
+				<p>FDE · 專案與文章依時間排列</p>
+			</div>
 
-			<section>
-				<h2 class="section-label">精選專案</h2>
-				<div class="projects">
-					{projects.map((p) => {
-						const external = p.link?.startsWith('http');
-						return (
-							<article class="project">
-								<h3>{p.title}</h3>
-								<p>{p.summary}</p>
-								<div class="foot">
-									<ul class="tags">{p.tags.map((t) => <li>{t}</li>)}</ul>
-									{p.link && (
-										<a href={url(p.link)} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
-											{p.linkLabel ?? '查看'} →
+			<div class="line">
+				{[...years].map(([year, list]) => (
+					<section aria-labelledby={`y${year}`}>
+						<h2 class="year" id={`y${year}`}>{year}</h2>
+						<ol>
+							{list.map((it) => (
+								<li class:list={['ev', { post: it.kind === 'post' }]}>
+									<time datetime={it.date.toISOString().slice(0, 7)}>{month(it.date)}</time>
+									<div>
+										<a
+											href={it.href}
+											target={it.external ? '_blank' : undefined}
+											rel={it.external ? 'noopener' : undefined}
+										>
+											<span class="tag">{label[it.kind]}</span>
+											{it.title}
 										</a>
-									)}
-								</div>
-							</article>
-						);
-					})}
-				</div>
-			</section>
+										{it.summary && <p>{it.summary}</p>}
+									</div>
+								</li>
+							))}
+						</ol>
+					</section>
+				))}
+			</div>
 
-			<section>
-				<h2 class="section-label">最新文章</h2>
-				<PostList posts={posts} />
-				<p class="more"><a href={url('/blog')}>全部文章 →</a></p>
-			</section>
+			<p class="more"><a href={url('/blog')}>全部文章 →</a></p>
 		</main>
 		<Footer />
 	</body>
 </html>
 <style>
-	.intro {
-		margin-bottom: 3.5em;
-	}
-	.lead {
-		font-size: 1.08em;
-		color: rgb(var(--gray-dark));
-		max-width: 34em;
-	}
-	.links {
-		display: flex;
-		gap: 1.2em;
-		font-size: 0.92em;
-	}
-	section + section {
-		margin-top: 3em;
-	}
-	.projects {
-		display: grid;
-		gap: 0.9em;
-	}
-	.project {
-		padding: 1.1em 1.25em;
-		background: rgb(var(--surface));
-		border: 1px solid rgb(var(--gray-light));
-		border-radius: 10px;
-		box-shadow: var(--box-shadow);
-		transition: border-color 0.15s, transform 0.15s;
-	}
-	.project:hover {
-		border-color: var(--accent);
-		transform: translateY(-1px);
-	}
-	.project h3 {
-		margin: 0 0 0.3em;
-		font-size: 1.05em;
-	}
-	.project p {
-		margin: 0 0 0.8em;
-		font-size: 0.92em;
-		line-height: 1.7;
-	}
-	.foot {
+	.head {
 		display: flex;
 		justify-content: space-between;
-		align-items: center;
+		align-items: baseline;
 		gap: 1em;
 		flex-wrap: wrap;
-		font-size: 0.85em;
+		margin-bottom: 2em;
 	}
-	.foot a {
-		text-decoration: none;
-		font-weight: 600;
-	}
-	.tags {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4em;
-		list-style: none;
-		padding: 0;
+	.head h1 {
 		margin: 0;
+		font-size: 2.2em;
+		font-weight: 900;
 	}
-	.tags li {
-		padding: 0.1em 0.6em;
-		border-radius: 999px;
+	.head p {
+		margin: 0;
+		font-size: 0.88em;
+		color: rgb(var(--gray));
+	}
+
+	/* 時間軸：左邊一條直線，每筆一個圓點；年份蓋在線上當段落標題 */
+	.line {
+		--rail-x: 0.55rem;
+		position: relative;
+		padding-left: 2.2rem;
+	}
+	.line::before {
+		content: '';
+		position: absolute;
+		left: var(--rail-x);
+		top: 0.6rem;
+		bottom: 0.6rem;
+		width: 2px;
+		background: rgb(var(--gray-light));
+	}
+	.year {
+		position: relative;
+		display: inline-block;
+		margin: 0 0 0.7rem -2.2rem;
+		padding: 0.15em 0.3em 0.15em 0;
+		background: rgb(var(--bg));
+		font-size: 1.6em;
+		line-height: 1;
+		color: var(--accent);
+		font-variant-numeric: tabular-nums;
+	}
+	section + section {
+		margin-top: 1.6rem;
+	}
+	ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 1.1rem;
+	}
+	.ev {
+		position: relative;
+		display: grid;
+		grid-template-columns: 3.5em 1fr;
+		gap: 0.8em;
+	}
+	.ev::before {
+		content: '';
+		position: absolute;
+		left: calc(var(--rail-x) - 2.2rem - 0.45rem + 1px);
+		top: 0.35em;
+		width: 0.9rem;
+		height: 0.9rem;
+		box-sizing: border-box;
+		border-radius: 50%;
+		background: rgb(var(--bg));
+		border: 3px solid var(--accent);
+	}
+	.ev.post::before {
+		background: var(--accent);
+	}
+	time {
+		padding-top: 0.15em;
+		font-size: 0.82em;
+		color: rgb(var(--gray));
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.ev a {
+		color: rgb(var(--black));
+		font-weight: 700;
+		line-height: 1.5;
+		text-decoration: none;
+	}
+	.ev a:hover {
+		color: var(--accent);
+	}
+	.ev p {
+		margin: 0.25em 0 0;
+		font-size: 0.9em;
+		line-height: 1.65;
+		color: rgb(var(--gray));
+	}
+	.tag {
+		display: inline-block;
+		margin-right: 0.5em;
+		padding: 0.05em 0.5em;
+		border-radius: 0.3em;
 		background: var(--accent-soft);
 		color: var(--accent);
-		font-size: 0.9em;
+		font-size: 0.72em;
+		font-weight: 700;
+		vertical-align: 0.12em;
 	}
 	.more {
-		margin-top: 1em;
+		margin-top: 2.5em;
 		font-size: 0.92em;
 	}
 	.more a {
 		text-decoration: none;
+	}
+	@media (max-width: 560px) {
+		.ev {
+			grid-template-columns: 1fr;
+			gap: 0.1em;
+		}
 	}
 </style>
