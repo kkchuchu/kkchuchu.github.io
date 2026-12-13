@@ -1,30 +1,17 @@
-/* Minimal theme: light/dark via prefers-color-scheme. Colors are RGB triplets used as rgb(var(--x)). */
+/* Minimal theme: always dark (black background). Colors are RGB triplets used as rgb(var(--x)). */
 
 :root {
-	color-scheme: light dark;
-	--bg: 255, 255, 255;
-	--surface: 255, 255, 255;
-	--black: 24, 24, 27;
-	--gray-dark: 55, 58, 64;
-	--gray: 113, 113, 122;
-	--gray-light: 228, 228, 231;
-	--accent: #1d4ed8;
-	--accent-soft: rgba(29, 78, 216, 0.1);
-	--box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+	color-scheme: dark;
+	--bg: 18, 18, 20;
+	--surface: 28, 28, 31;
+	--black: 244, 244, 245;
+	--gray-dark: 212, 212, 216;
+	--gray: 150, 150, 160;
+	--gray-light: 48, 48, 54;
+	--accent: #93c5fd;
+	--accent-soft: rgba(147, 197, 253, 0.14);
+	--box-shadow: none;
 	--max: 680px;
-}
-@media (prefers-color-scheme: dark) {
-	:root {
-		--bg: 18, 18, 20;
-		--surface: 28, 28, 31;
-		--black: 244, 244, 245;
-		--gray-dark: 212, 212, 216;
-		--gray: 150, 150, 160;
-		--gray-light: 48, 48, 54;
-		--accent: #93c5fd;
-		--accent-soft: rgba(147, 197, 253, 0.14);
-		--box-shadow: none;
-	}
 }
 
 html {
